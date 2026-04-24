@@ -1,0 +1,259 @@
+@page
+@{
+    Layout = "_LayoutSiswa";
+    ViewData["Title"] = "Riwayat Peminjaman";
+}
+
+<div class="container-fluid p-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1 text-primary">Riwayat Peminjaman</h3>
+            <p class="text-muted mb-0">
+                Pantau status buku yang pernah kamu pinjam
+            </p>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <small class="text-muted">Total Riwayat</small>
+                    <h3 class="fw-bold text-primary mb-0" id="totalAll">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <small class="text-muted">Menunggu</small>
+                    <h3 class="fw-bold text-warning mb-0" id="totalMenunggu">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <small class="text-muted">Dipinjam</small>
+                    <h3 class="fw-bold text-info mb-0" id="totalDipinjam">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <small class="text-muted">Selesai</small>
+                    <h3 class="fw-bold text-success mb-0" id="totalSelesai">0</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive bg-white p-3 rounded-4 shadow-sm">
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Judul Buku</th>
+                    <th>Tgl Pinjam</th>
+                    <th>Batas Kembali</th>
+                    <th>Status</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody id="bodyData">
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+@section Scripts{
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+const userId =
+'@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value';
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadData();
+});
+
+async function loadData() {
+
+    const res =
+        await fetch(`/api/Peminjaman/user/${userId}`);
+
+    const data = await res.json();
+
+    document.getElementById("totalAll").innerText =
+        data.length;
+
+    document.getElementById("totalMenunggu").innerText =
+        data.filter(x => x.status == "Menunggu").length;
+
+    document.getElementById("totalDipinjam").innerText =
+        data.filter(x => x.status == "Dipinjam").length;
+
+    document.getElementById("totalSelesai").innerText =
+        data.filter(x => x.status == "Selesai").length;
+
+    let html = "";
+
+    data.forEach(x => {
+
+        html += `
+        <tr>
+
+            <td>#${x.idPeminjaman}</td>
+
+            <td>
+                <div class="fw-semibold">
+                    ${x.namaBuku}
+                </div>
+            </td>
+
+            <td>${formatDate(x.tanggalPinjam)}</td>
+
+            <td>${formatDate(x.batasKembali)}</td>
+
+            <td>${badgeStatus(x.status)}</td>
+
+            <td class="text-center">
+                ${buttonAksi(x)}
+            </td>
+
+        </tr>
+        `;
+    });
+
+    if (data.length == 0) {
+        html = `
+        <tr>
+            <td colspan="6"
+                class="text-center text-muted py-4">
+
+                Belum ada riwayat peminjaman
+
+            </td>
+        </tr>
+        `;
+    }
+
+    document.getElementById("bodyData").innerHTML =
+        html;
+}
+
+function formatDate(x) {
+    return new Date(x).toLocaleDateString("id-ID");
+}
+
+function badgeStatus(status) {
+
+    if (status == "Menunggu")
+        return `<span class="badge bg-warning text-dark">${status}</span>`;
+
+    if (status == "Dipinjam")
+        return `<span class="badge bg-info">${status}</span>`;
+
+    if (status == "Menunggu Verifikasi")
+        return `<span class="badge bg-primary">${status}</span>`;
+
+    if (status == "Ditolak")
+        return `<span class="badge bg-danger">${status}</span>`;
+
+    if (status == "Selesai")
+        return `<span class="badge bg-success">${status}</span>`;
+
+    return `<span class="badge bg-secondary">${status}</span>`;
+}
+
+function buttonAksi(x) {
+
+    if (x.status == "Dipinjam") {
+
+        return `
+        <button
+            class="btn btn-sm btn-success"
+            onclick="ajukanKembali(${x.idPeminjaman})">
+
+            Kembalikan
+
+        </button>
+        `;
+    }
+
+    if (x.status == "Menunggu Verifikasi") {
+        return `
+        <span class="text-muted small">
+            Menunggu Dicek
+        </span>
+        `;
+    }
+
+    return `-`;
+}
+
+async function ajukanKembali(id) {
+
+    const tanya = await Swal.fire({
+        title: "Ajukan Pengembalian?",
+        text: "Pastikan buku sudah siap dikembalikan",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Ya"
+    });
+
+    if (!tanya.isConfirmed) return;
+
+    const res =
+        await fetch('/api/Pengembalian/kembalikan', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                idPeminjaman: id
+            })
+        });
+
+    const result = await res.json();
+
+    if (res.ok) {
+
+        Swal.fire(
+            'Berhasil',
+            result.message,
+            'success'
+        );
+
+        loadData();
+
+    } else {
+
+        Swal.fire(
+            'Gagal',
+            result.message,
+            'error'
+        );
+    }
+}
+</script>
+}

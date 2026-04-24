@@ -1,0 +1,154 @@
+@page
+@model PustakaGo.Pages.Admin.DashboardModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Dashboard Admin";
+}
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">Dashboard Admin</h2>
+            <p class="text-muted mb-0">Pantau statistik perpustakaan secara realtime</p>
+        </div>
+
+        <div class="bg-white shadow-sm rounded-4 px-4 py-3">
+            <small class="text-muted">Hari ini</small>
+            <div class="fw-semibold">@DateTime.Now.ToString("dddd, dd MMMM yyyy")</div>
+        </div>
+    </div>
+
+    <!-- Cards -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total Buku</div>
+                    <h2 class="fw-bold text-primary">@Model.TotalBuku</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total Member</div>
+                    <h2 class="fw-bold text-primary">@Model.TotalMember</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Sedang Dipinjam</div>
+                    <h2 class="fw-bold text-warning">@Model.SedangDipinjam</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Denda Belum Lunas</div>
+                    <h2 class="fw-bold text-danger">@Model.DendaBelumLunas</h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Row 2 -->
+    <div class="row g-4">
+
+        <!-- Peminjaman Terbaru -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h5 class="fw-bold text-primary">Peminjaman Terbaru</h5>
+                </div>
+
+                <div class="card-body px-4 pb-4">
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr class="text-muted">
+                                    <th>Member</th>
+                                    <th>Buku</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.PeminjamanTerbaru)
+                                {
+                                    <tr>
+                                        <td>@item.Nama</td>
+                                        <td>@item.Judul</td>
+                                        <td>
+                                            <span class="badge rounded-pill bg-info text-dark px-3 py-2">
+                                                @item.Status
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Buku -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h5 class="fw-bold text-primary">Top Buku Dipinjam</h5>
+                </div>
+
+                <div class="card-body px-4 pb-4">
+                    @foreach (var item in Model.TopBuku)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>@item.Judul</span>
+                                <span class="fw-semibold">@item.Total</span>
+                            </div>
+                            <div class="progress mt-2" style="height:8px;">
+                                <div class="progress-bar bg-primary"
+                                     style="width:@item.Persen%">
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    body {
+        background: #f6fbff;
+    }
+
+    .card {
+        transition: .3s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-4px);
+    }
+
+    .progress {
+        border-radius: 20px;
+    }
+
+    .progress-bar {
+        border-radius: 20px;
+    }
+</style>

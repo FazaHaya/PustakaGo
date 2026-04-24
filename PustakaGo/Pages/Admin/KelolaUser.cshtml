@@ -1,0 +1,232 @@
+﻿@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Kelola User";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Manajemen User</h4>
+        <p class="text-muted small">Kelola data Admin dan Siswa PustakaGo</p>
+    </div>
+    <button class="btn btn-primary rounded-pill px-4 shadow-sm" onclick="openModal()">
+        <i class="bi bi-person-plus-fill me-2"></i> Tambah User
+    </button>
+</div>
+
+<div class="table-responsive bg-white p-3 rounded-4 shadow-sm">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr class="text-muted">
+                <th>User</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Tgl Bergabung</th>
+                <th class="text-center">Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="userBody">
+            <tr>
+                <td colspan="5" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="modalTitle">Data User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="txtIdUser" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nama Lengkap</label>
+                    <input type="text" id="txtNama" class="form-control rounded-3" placeholder="Nama lengkap">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input type="email" id="txtEmail" class="form-control rounded-3" placeholder="email@sekolah.sch.id">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Username</label>
+                        <input type="text" id="txtUsername" class="form-control rounded-3">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Role</label>
+                        <select id="ddlRole" class="form-select rounded-3">
+                            <option value="Siswa">Siswa</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="passwordArea" class="mb-3">
+                    <label class="form-label fw-semibold">Password</label>
+                    <input type="password" id="txtPassword" class="form-control rounded-3" placeholder="Min. 5 karakter">
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4" onclick="saveData()">Simpan Data</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const API_USER = '/api/User';
+        const myModal = new bootstrap.Modal(document.getElementById('userModal'));
+
+        document.addEventListener('DOMContentLoaded', loadData);
+
+        // 1. GET ALL USERS
+        async function loadData() {
+            try {
+                const res = await fetch(API_USER);
+                const data = await res.json();
+                let html = '';
+                data.forEach(u => {
+                    const tgl = new Date(u.createdAt).toLocaleDateString('id-ID');
+                    // Badge khusus Admin (Merah) & Siswa (Biru)
+                    const roleBadge = u.role === 'Admin' ? 'bg-danger' : 'bg-primary';
+
+                    html += `
+                        <tr>
+                            <td>
+                                <div class="fw-bold">${u.nama}</div>
+                                <div class="small text-muted">${u.email}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">${u.username}</span></td>
+                            <td><span class="badge ${roleBadge}">${u.role}</span></td>
+                            <td><small class="text-muted">${tgl}</small></td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-warning me-1 border-0" onclick="resetPassword(${u.idUser})" title="Reset Password ke 12345">
+                                    <i class="bi bi-shield-lock-fill"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-info me-1 border-0" onclick="editUser(${u.idUser})">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteUser(${u.idUser})">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+                document.getElementById('userBody').innerHTML = html || '<tr><td colspan="5" class="text-center py-4 text-muted">Belum ada user.</td></tr>';
+            } catch (e) {
+                console.error("Gagal load user:", e);
+            }
+        }
+
+        // 2. OPEN MODAL TAMBAH
+        function openModal() {
+            document.getElementById('txtIdUser').value = "";
+            document.getElementById('txtNama').value = "";
+            document.getElementById('txtEmail').value = "";
+            document.getElementById('txtUsername').value = "";
+            document.getElementById('ddlRole').value = "Siswa";
+            document.getElementById('passwordArea').style.display = "block";
+            document.getElementById('modalTitle').innerText = "Tambah User Baru";
+            myModal.show();
+        }
+
+        // 3. EDIT USER (GET BY ID)
+        async function editUser(id) {
+            const res = await fetch(`${API_USER}/${id}`);
+            if(!res.ok) return;
+            const u = await res.json();
+
+            document.getElementById('txtIdUser').value = u.idUser;
+            document.getElementById('txtNama').value = u.nama;
+            document.getElementById('txtEmail').value = u.email;
+            document.getElementById('txtUsername').value = u.username;
+            document.getElementById('ddlRole').value = u.role;
+
+            document.getElementById('passwordArea').style.display = "none";
+            document.getElementById('modalTitle').innerText = "Update User";
+            myModal.show();
+        }
+
+        // 4. SAVE DATA
+                async function saveData() {
+            const id = document.getElementById('txtIdUser').value;
+            const body = {
+                nama: document.getElementById('txtNama').value,
+                email: document.getElementById('txtEmail').value,
+                username: document.getElementById('txtUsername').value,
+                role: document.getElementById('ddlRole').value,
+                password: document.getElementById('txtPassword').value || ""
+            };
+
+            const isEdit = id !== "";
+            const url = isEdit ? `${API_USER}/${id}` : API_USER;
+            const method = isEdit ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const result = await res.json();
+
+                if (!res.ok) {
+                    // Ini akan nampilin pesan error spesifik dari catch di Controller
+                    return Swal.fire('Gagal', result.message || 'Terjadi kesalahan', 'error');
+                }
+
+                Swal.fire('Berhasil', result.message, 'success');
+                myModal.hide();
+                loadData();
+
+            } catch (e) {
+                console.error("Fetch Error:", e);
+                Swal.fire('Error', 'Gagal koneksi ke server', 'error');
+            }
+        }
+        // 5. RESET PASSWORD
+        async function resetPassword(id) {
+            const confirm = await Swal.fire({
+                title: 'Reset Password?',
+                text: "Password akan dikembalikan ke standar: 12345",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Reset!'
+            });
+
+            if (confirm.isConfirmed) {
+                const res = await fetch(`${API_USER}/reset-password/${id}`, { method: 'PUT' });
+                const result = await res.json();
+                if(res.ok) Swal.fire('Sukses', result.message, 'success');
+            }
+        }
+
+        // 6. DELETE USER
+        async function deleteUser(id) {
+            const confirm = await Swal.fire({
+                title: 'Hapus User?',
+                text: "Data yang dihapus tidak bisa dikembalikan!",
+                icon: 'error',
+                showCancelButton: true,
+                confirmButtonText: 'Hapus Sekarang'
+            });
+
+            if (confirm.isConfirmed) {
+                const res = await fetch(`${API_USER}/${id}`, { method: 'DELETE' });
+                const result = await res.json();
+                if(res.ok) {
+                    Swal.fire('Dihapus!', result.message, 'success');
+                    loadData();
+                }
+            }
+        }
+    </script>
+}

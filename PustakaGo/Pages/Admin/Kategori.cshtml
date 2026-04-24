@@ -1,0 +1,169 @@
+@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Kelola Kategori";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0">Daftar Kategori</h4>
+        <p class="text-muted small">Kelola kategori buku untuk PustakaGo</p>
+    </div>
+    <button class="btn btn-primary rounded-pill px-4" onclick="showAddModal()">
+        <i class="bi bi-plus-lg me-2"></i> Tambah Kategori
+    </button>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle" id="kategoriTable">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 80px;">ID</th>
+                <th>Nama Kategori</th>
+                <th class="text-center" style="width: 150px;">Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="kategoriBody">
+            <tr>
+                <td colspan="3" class="text-center">Memuat data...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="kategoriModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold" id="modalTitle">Tambah Kategori</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="kategoriId" />
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Kategori</label>
+                    <input type="text" id="namaKategori" class="form-control" placeholder="Contoh: Sains, Novel, Sejarah" />
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" onclick="saveKategori()">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const API_URL = '/api/Kategori';
+        let modalElement = new bootstrap.Modal(document.getElementById('kategoriModal'));
+
+        // Load data saat halaman siap
+        document.addEventListener('DOMContentLoaded', () => {
+            loadKategori();
+        });
+
+        async function loadKategori() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+
+                let rows = '';
+                data.forEach(item => {
+                    rows += `
+                        <tr>
+                            <td><span class="badge bg-light text-dark">#${item.idKategori}</span></td>
+                            <td class="fw-medium">${item.namaKategori}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-info me-1" onclick="editKategori(${item.idKategori}, '${item.namaKategori}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteKategori(${item.idKategori})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('kategoriBody').innerHTML = rows || '<tr><td colspan="3" class="text-center">Tidak ada data.</td></tr>';
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function showAddModal() {
+            document.getElementById('modalTitle').innerText = "Tambah Kategori";
+            document.getElementById('kategoriId').value = "";
+            document.getElementById('namaKategori').value = "";
+            modalElement.show();
+        }
+
+        function editKategori(id, nama) {
+            document.getElementById('modalTitle').innerText = "Edit Kategori";
+            document.getElementById('kategoriId').value = id;
+            document.getElementById('namaKategori').value = nama;
+            modalElement.show();
+        }
+
+        async function saveKategori() {
+            const id = document.getElementById('kategoriId').value;
+            const nama = document.getElementById('namaKategori').value;
+
+            if (!nama) {
+                Swal.fire('Error', 'Nama kategori wajib diisi', 'error');
+                return;
+            }
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ namaKategori: nama })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    Swal.fire('Berhasil', result.message, 'success');
+                    modalElement.hide();
+                    loadKategori();
+                } else {
+                    Swal.fire('Gagal', result.message || 'Terjadi kesalahan', 'error');
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Gagal menghubungi server', 'error');
+            }
+        }
+
+        async function deleteKategori(id) {
+            const confirm = await Swal.fire({
+                title: 'Hapus Kategori?',
+                text: "Data yang sudah dihapus tidak bisa dikembalikan!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Ya, Hapus!'
+            });
+
+            if (confirm.isConfirmed) {
+                try {
+                    const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        Swal.fire('Terhapus!', result.message, 'success');
+                        loadKategori();
+                    } else {
+                        Swal.fire('Gagal', result.message, 'error');
+                    }
+                } catch (error) {
+                    Swal.fire('Error', 'Gagal menghapus data', 'error');
+                }
+            }
+        }
+    </script>
+}

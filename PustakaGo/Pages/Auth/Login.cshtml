@@ -1,0 +1,296 @@
+@page
+@model PustakaGo.Pages.Auth.LoginModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Login";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PustakaGo - Login</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg,#e0f2fe,#ffffff);
+            font-family: 'Segoe UI',sans-serif;
+        }
+
+        .login-wrapper {
+            min-height: 100vh;
+        }
+
+        .left-panel {
+            background: linear-gradient(160deg,#38bdf8,#60a5fa);
+            color: white;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+            .left-panel h1 {
+                font-size: 48px;
+                font-weight: 800;
+            }
+
+            .left-panel p {
+                font-size: 18px;
+                opacity: .95;
+                margin-top: 15px;
+                line-height: 1.7;
+            }
+
+            .left-panel .circle {
+                width: 180px;
+                height: 180px;
+                border-radius: 50%;
+                background: rgba(255,255,255,.15);
+                position: absolute;
+            }
+
+        .circle.one {
+            top: 50px;
+            left: 40px;
+        }
+
+        .circle.two {
+            bottom: 50px;
+            right: 60px;
+        }
+
+        .right-panel {
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 430px;
+            border: none;
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.08);
+        }
+
+        .logo-box {
+            width: 70px;
+            height: 70px;
+            border-radius: 18px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin: auto;
+        }
+
+        .title {
+            font-size: 30px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .form-control {
+            height: 55px;
+            border-radius: 14px;
+            border: 1px solid #dbeafe;
+            padding-left: 45px;
+        }
+
+            .form-control:focus {
+                box-shadow: none;
+                border-color: #60a5fa;
+            }
+
+        .input-group-icon {
+            position: relative;
+        }
+
+            .input-group-icon i {
+                position: absolute;
+                top: 18px;
+                left: 16px;
+                color: #60a5fa;
+                z-index: 10;
+            }
+
+        .btn-login {
+            height: 55px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg,#38bdf8,#2563eb);
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+            .btn-login:hover {
+                opacity: .95;
+            }
+
+        .footer-link {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+            .footer-link a {
+                color: #2563eb;
+                text-decoration: none;
+                font-weight: 600;
+            }
+
+        @@media(max - width:991px) {
+            .left-panel
+
+        {
+            display: none;
+        }
+
+        .right-panel {
+            min-height: 100vh;
+        }
+
+        }
+
+        @@media(max - width:500px) {
+            .login-card
+
+        {
+            padding: 30px 22px;
+            border-radius: 20px;
+        }
+
+        .title {
+            font-size: 26px;
+        }
+
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-fluid login-wrapper">
+        <div class="row min-vh-100">
+
+            <!-- LEFT -->
+            <div class="col-lg-6 position-relative left-panel">
+                <div class="circle one"></div>
+                <div class="circle two"></div>
+
+                <div class="position-relative">
+                    <h1>PustakaGo</h1>
+                    <p>
+                        Sistem peminjaman buku perpustakaan modern, cepat,
+                        aman, dan mudah digunakan untuk siswa maupun admin.
+                    </p>
+
+                    <div class="mt-5">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            <span>Pinjam buku online</span>
+                        </div>
+
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            <span>Tracking pengembalian</span>
+                        </div>
+
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            <span>Dashboard profesional</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT -->
+            <div class="col-lg-6 right-panel">
+                <div class="login-card">
+
+                    <div class="text-center mb-4">
+                        <div class="logo-box mb-3">
+                            <i class="bi bi-book-half"></i>
+                        </div>
+
+                        <div class="title">Welcome Back</div>
+                        <div class="subtitle mt-2">
+                            Silakan login ke akun anda
+                        </div>
+                    </div>
+
+                    <form method="post" asp-page="/Auth/Login">
+
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3 input-group-icon">
+                            <i class="bi bi-person"></i>
+                            <input type="text"
+                                   name="Username"
+                                   class="form-control"
+                                   placeholder="Username"
+                                   required />
+                        </div>
+
+                        <div class="mb-3 input-group-icon">
+                            <i class="bi bi-lock"></i>
+                            <input type="password"
+                                   name="Password"
+                                   class="form-control"
+                                   placeholder="Password"
+                                   required />
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" />
+                                <label class="form-check-label small text-muted">
+                                    Remember me
+                                </label>
+                            </div>
+
+                            <a href="#" class="small text-decoration-none text-primary">
+                                Lupa Password?
+                            </a>
+                        </div>
+
+                        <button type="submit" class="btn btn-login text-white w-100">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>
+                            Login Sekarang
+                        </button>
+
+                    </form>
+
+                    <div class="text-center mt-4 footer-link">
+                        Belum punya akun?
+                        <a href="/Auth/Register">Daftar Sekarang</a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

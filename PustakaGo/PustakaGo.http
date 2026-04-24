@@ -1,0 +1,6 @@
+@PustakaGo_HostAddress = http://localhost:5249
+
+GET {{PustakaGo_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

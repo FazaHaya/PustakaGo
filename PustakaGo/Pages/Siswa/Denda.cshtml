@@ -1,0 +1,276 @@
+@page
+@{
+    Layout = "_LayoutSiswa";
+    ViewData["Title"] = "Denda Saya";
+}
+
+<div class="container-fluid p-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">Denda Saya</h3>
+            <p class="text-muted mb-0">
+                Lihat status denda keterlambatan atau kerusakan buku
+            </p>
+        </div>
+
+        <button class="btn btn-primary rounded-pill px-4 shadow-sm"
+                onclick="loadData()">
+            <i class="bi bi-arrow-clockwise me-2"></i>
+            Refresh
+        </button>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Total Tagihan</small>
+                    <h3 class="fw-bold text-danger mb-0" id="totalTagihan">Rp0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Belum Lunas</small>
+                    <h3 class="fw-bold text-warning mb-0" id="belumLunas">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Sudah Dibayar</small>
+                    <h3 class="fw-bold text-success mb-0" id="sudahLunas">0</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ALERT -->
+    <div id="alertDenda"></div>
+
+    <!-- TABLE -->
+    <div class="table-responsive bg-white rounded-4 shadow-sm p-3">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Jenis Denda</th>
+                    <th>Nominal</th>
+                    <th>Status</th>
+                    <th>Tanggal Bayar</th>
+                </tr>
+            </thead>
+
+            <tbody id="bodyData">
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+@section Scripts{
+<script>
+const userId =
+'@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value';
+
+let allData = [];
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadData();
+});
+
+async function loadData() {
+
+    try {
+
+        const res =
+            await fetch(`/api/Denda/user/${userId}`);
+
+        const data =
+            await res.json();
+
+        allData = data;
+
+        renderSummary();
+        renderAlert();
+        renderTable();
+
+    } catch {
+
+        document.getElementById("bodyData").innerHTML =
+        `
+        <tr>
+            <td colspan="5"
+                class="text-center text-danger py-4">
+
+                Gagal mengambil data denda
+
+            </td>
+        </tr>
+        `;
+    }
+}
+
+function renderSummary() {
+
+    let total = 0;
+    let belum = 0;
+    let lunas = 0;
+
+    allData.forEach(x => {
+
+        if (x.statusBayar == "Belum Lunas") {
+            total += x.nominal;
+            belum++;
+        }
+
+        if (x.statusBayar == "Lunas") {
+            lunas++;
+        }
+    });
+
+    document.getElementById("totalTagihan").innerText =
+        formatRupiah(total);
+
+    document.getElementById("belumLunas").innerText =
+        belum;
+
+    document.getElementById("sudahLunas").innerText =
+        lunas;
+}
+
+function renderAlert() {
+
+    let total = 0;
+
+    allData.forEach(x => {
+        if (x.statusBayar == "Belum Lunas")
+            total += x.nominal;
+    });
+
+    if (total > 0) {
+
+        document.getElementById("alertDenda").innerHTML =
+        `
+        <div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4">
+
+            <div class="d-flex align-items-center">
+
+                <i class="bi bi-exclamation-triangle-fill me-3 fs-4"></i>
+
+                <div>
+                    <div class="fw-bold">
+                        Kamu memiliki tagihan denda
+                    </div>
+
+                    <small>
+                        Total yang harus dibayar:
+                        <b>${formatRupiah(total)}</b>
+                    </small>
+                </div>
+
+            </div>
+
+        </div>
+        `;
+    }
+    else {
+
+        document.getElementById("alertDenda").innerHTML =
+        `
+        <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4">
+
+            <div class="fw-semibold">
+                Tidak ada tagihan denda 🎉
+            </div>
+
+        </div>
+        `;
+    }
+}
+
+function renderTable() {
+
+    let html = "";
+
+    allData.forEach(x => {
+
+        html += `
+        <tr>
+
+            <td>#${x.idDenda}</td>
+
+            <td>${x.jenisDenda}</td>
+
+            <td class="fw-bold text-danger">
+                ${formatRupiah(x.nominal)}
+            </td>
+
+            <td>${badgeStatus(x.statusBayar)}</td>
+
+            <td>
+                ${x.tanggalBayar
+                    ? formatDate(x.tanggalBayar)
+                    : '-'}
+            </td>
+
+        </tr>
+        `;
+    });
+
+    if (allData.length == 0) {
+
+        html = `
+        <tr>
+            <td colspan="5"
+                class="text-center text-muted py-4">
+
+                Tidak ada data denda
+
+            </td>
+        </tr>
+        `;
+    }
+
+    document.getElementById("bodyData").innerHTML =
+        html;
+}
+
+function badgeStatus(status) {
+
+    if (status == "Belum Lunas")
+        return `<span class="badge bg-warning text-dark">${status}</span>`;
+
+    if (status == "Lunas")
+        return `<span class="badge bg-success">${status}</span>`;
+
+    return `<span class="badge bg-secondary">${status}</span>`;
+}
+
+function formatDate(x) {
+    return new Date(x).toLocaleDateString("id-ID");
+}
+
+function formatRupiah(x) {
+    return "Rp" + x.toLocaleString("id-ID");
+}
+</script>
+}

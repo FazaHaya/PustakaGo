@@ -1,0 +1,123 @@
+﻿@page
+@model PustakaGo.Pages.Siswa.DashboardModel
+@{
+    Layout = "_LayoutSiswa";
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid p-4">
+    <div class="mb-4">
+        <h3 class="fw-bold">
+            Halo, @Model.NamaUser! <i class="bi bi-hand-wave text-primary"></i>
+        </h3>
+        <p class="text-muted">Mau baca apa hari ini?</p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card border-0 bg-primary text-white p-2" style="border-radius: 15px; box-shadow: 0 10px 20px rgba(13, 110, 253, 0.15);">
+                <div class="card-body d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="opacity-75 mb-1">Buku Dipinjam</h6>
+                        <h2 class="fw-bold mb-0">@Model.CountDipinjam</h2>
+                    </div>
+                    <i class="bi bi-book fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 bg-white p-2 shadow-sm" style="border-radius: 15px;">
+                <div class="card-body d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="text-muted mb-1">Menunggu Approval</h6>
+                        <h2 class="fw-bold mb-0 text-warning">@Model.CountMenunggu</h2>
+                    </div>
+                    <i class="bi bi-hourglass-split fs-1 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 bg-white p-2 shadow-sm" style="border-radius: 15px;">
+                <div class="card-body d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <h6 class="text-muted mb-1">Total Denda</h6>
+                        <h2 class="fw-bold mb-0 text-danger">@Model.TotalDenda.ToString("C0", new System.Globalization.CultureInfo("id-ID"))</h2>
+                    </div>
+                    <i class="bi bi-wallet2 fs-1 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Aktivitas Terakhir</h5>
+                <a href="/Siswa/Riwayat" class="btn btn-sm btn-link text-decoration-none fw-bold">Lihat Semua</a>
+            </div>
+            <div class="card border-0 shadow-sm" style="border-radius: 20px; overflow: hidden;">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr class="small text-muted">
+                                <th class="ps-4">JUDUL BUKU</th>
+                                <th>TGL PINJAM</th>
+                                <th>STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.DaftarPinjaman.Any())
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center py-4 text-muted small">Belum ada peminjaman aktif.</td>
+                                </tr>
+                            }
+                            @foreach (var item in Model.DaftarPinjaman)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold">@item.Judul</div>
+                                        <div class="text-muted small">@item.Penulis</div>
+                                    </td>
+                                    <td>
+                                        <div class="small">@item.TglPinjam.ToString("dd MMM yyyy")</div>
+                                        <div class="text-danger small" style="font-size: 10px;">Deadline: @item.Deadline.ToString("dd MMM yyyy")</div>
+                                    </td>
+                                    <td>
+                                        @{
+                                            var color = item.Status == "Dipinjam" ? "info" : "warning";
+                                        }
+                                        <span class="badge rounded-pill bg-@color text-dark fw-normal px-3">@item.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <h5 class="fw-bold mb-3">Buku Terbaru</h5>
+            <div class="card border-0 shadow-sm p-4" style="border-radius: 20px;">
+                @foreach (var buku in Model.BukuPopuler)
+                {
+                    <div class="d-flex align-items-center mb-4">
+                        <img src="@(string.IsNullOrEmpty(buku.CoverImg) ? "https://via.placeholder.com/60x80?text=Buku" : buku.CoverImg)"
+                             class="rounded shadow-sm me-3"
+                             style="width: 60px; height: 80px; object-fit: cover;">
+                        <div class="overflow-hidden">
+                            <div class="fw-bold text-truncate" style="max-width: 180px;">@buku.Judul</div>
+                            <div class="text-muted small mb-2">@buku.Penulis</div>
+                            <a href="/Siswa/DetailBuku/@buku.IdBuku" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 11px;">Detail</a>
+                        </div>
+                    </div>
+                }
+                <hr class="opacity-25">
+                <a href="/Siswa/Buku" class="btn btn-light w-100 fw-bold py-2" style="border-radius: 10px; font-size: 14px;">
+                    Jelajahi Perpustakaan
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

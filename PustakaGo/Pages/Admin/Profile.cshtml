@@ -1,0 +1,110 @@
+﻿@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Profil Admin";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="text-center mb-4">
+            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center shadow-sm mx-auto"
+                 style="width: 100px; height: 100px; font-size: 40px; color: white;">
+                <i class="bi bi-person-fill"></i>
+            </div>
+            <h4 class="fw-bold mt-3 mb-0" id="displayNama">Administrator</h4>
+            <p class="text-muted" id="displayEmail">admin@pustakago.com</p>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">Informasi Pribadi</h5>
+                <form id="profileForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Nama Lengkap</label>
+                            <input type="text" id="txtNama" class="form-control rounded-3" value="Admin PustakaGo">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Username</label>
+                            <input type="text" id="txtUsername" class="form-control rounded-3" value="admin123" readonly>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Email</label>
+                            <input type="email" id="txtEmail" class="form-control rounded-3" value="admin@pustakago.com">
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h5 class="fw-bold mb-2">Keamanan</h5>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Password Baru</label>
+                            <input type="password" id="txtPassword" class="form-control rounded-3" placeholder="********">
+                            <small class="text-muted">Kosongkan jika tidak ingin ganti</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Konfirmasi Password</label>
+                            <input type="password" id="txtConfirmPassword" class="form-control rounded-3" placeholder="********">
+                        </div>
+                    </div>
+
+                    <div class="mt-5 text-end">
+                        <button type="button" class="btn btn-primary rounded-pill px-5 shadow-sm fw-bold" onclick="updateProfile()">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedNama = localStorage.getItem('adminNama');
+            const savedEmail = localStorage.getItem('adminEmail');
+
+            if(savedNama) {
+                document.getElementById('txtNama').value = savedNama;
+                document.getElementById('displayNama').innerText = savedNama;
+            }
+            if(savedEmail) {
+                document.getElementById('txtEmail').value = savedEmail;
+                document.getElementById('displayEmail').innerText = savedEmail;
+            }
+        });
+
+        async function updateProfile() {
+            const nama = document.getElementById('txtNama').value;
+            const email = document.getElementById('txtEmail').value;
+            const pass = document.getElementById('txtPassword').value;
+            const confirm = document.getElementById('txtConfirmPassword').value;
+
+            // Validasi Password
+            if (pass !== "" && pass !== confirm) {
+                Swal.fire('Error', 'Konfirmasi password tidak cocok', 'error');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Menyimpan...',
+                didOpen: () => Swal.showLoading()
+            });
+
+            setTimeout(() => {
+                localStorage.setItem('adminNama', nama);
+                localStorage.setItem('adminEmail', email);
+
+                Swal.fire({
+                    title: 'Berhasil!',
+                    text: 'Profil diperbarui.',
+                    icon: 'success',
+                    confirmButtonColor: '#3b82f6'
+                }).then(() => {
+                    window.location.href = '/Admin/DashboardAdmin';
+                });
+            }, 1000);
+        }
+    </script>
+}

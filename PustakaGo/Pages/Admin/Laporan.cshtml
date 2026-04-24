@@ -1,0 +1,454 @@
+@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Laporan";
+}
+
+<div class="container-fluid p-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">Pusat Laporan</h3>
+            <p class="text-muted mb-0">
+                Statistik perpustakaan, peminjaman, dan pemasukan denda
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <button class="btn btn-success rounded-pill px-4 shadow-sm"
+                    onclick="exportExcel()">
+                <i class="bi bi-file-earmark-excel me-2"></i>
+                Export Excel
+            </button>
+
+            <button class="btn btn-danger rounded-pill px-4 shadow-sm"
+                    onclick="exportPDF()">
+                <i class="bi bi-file-earmark-pdf me-2"></i>
+                Export PDF
+            </button>
+
+            <button class="btn btn-primary rounded-pill px-4 shadow-sm"
+                    onclick="loadAll()">
+                <i class="bi bi-arrow-clockwise me-2"></i>
+                Refresh
+            </button>
+
+        </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Total Buku</small>
+                    <h3 class="fw-bold text-primary mb-0" id="totalBuku">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Total Peminjaman</small>
+                    <h3 class="fw-bold text-success mb-0" id="totalPinjam">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Sedang Dipinjam</small>
+                    <h3 class="fw-bold text-warning mb-0" id="aktifPinjam">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Pemasukan Denda</small>
+                    <h3 class="fw-bold text-danger mb-0" id="totalDenda">Rp0</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILTER -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-5">
+                    <input type="text"
+                           id="searchInput"
+                           class="form-control rounded-pill"
+                           placeholder="Cari nama user..."
+                           onkeyup="renderTable()" />
+                </div>
+
+                <div class="col-md-4">
+                    <select class="form-select rounded-pill"
+                            id="statusFilter"
+                            onchange="renderTable()">
+                        <option value="">Semua Status</option>
+                        <option value="Menunggu">Menunggu</option>
+                        <option value="Dipinjam">Dipinjam</option>
+                        <option value="Ditolak">Ditolak</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary rounded-pill w-100"
+                            onclick="resetFilter()">
+                        Reset
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive bg-white rounded-4 shadow-sm p-3">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nama User</th>
+                    <th>Tgl Pinjam</th>
+                    <th>Batas Kembali</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="bodyData">
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- REAL EXCEL -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <script>
+        let peminjamanData = [];
+        let bukuData = [];
+        let dendaData = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAll();
+        });
+
+        async function loadAll() {
+
+            try {
+
+                const bukuRes   = await fetch('/api/Buku');
+                const pinjamRes = await fetch('/api/Peminjaman');
+                const dendaRes  = await fetch('/api/Denda');
+
+                bukuData       = await bukuRes.json();
+                peminjamanData = await pinjamRes.json();
+                dendaData      = await dendaRes.json();
+
+                renderSummary();
+                renderTable();
+
+            } catch {
+
+                document.getElementById("bodyData").innerHTML =
+                `
+                <tr>
+                    <td colspan="5"
+                        class="text-center text-danger py-4">
+                        Gagal mengambil data laporan
+                    </td>
+                </tr>
+                `;
+            }
+        }
+
+        function renderSummary() {
+
+            document.getElementById("totalBuku").innerText =
+                bukuData.length;
+
+            document.getElementById("totalPinjam").innerText =
+                peminjamanData.length;
+
+            document.getElementById("aktifPinjam").innerText =
+                peminjamanData.filter(x =>
+                    x.status == "Dipinjam"
+                ).length;
+
+            let total = 0;
+
+            dendaData.forEach(x => {
+                if (x.statusBayar == "Lunas")
+                    total += x.nominal;
+            });
+
+            document.getElementById("totalDenda").innerText =
+                formatRupiah(total);
+        }
+
+        function renderTable() {
+
+            const search =
+                document.getElementById("searchInput").value.toLowerCase();
+
+            const status =
+                document.getElementById("statusFilter").value;
+
+            let data =
+                peminjamanData.filter(x => {
+
+                    const cocokNama =
+                        x.namaUser.toLowerCase().includes(search);
+
+                    const cocokStatus =
+                        status == "" ||
+                        x.status == status;
+
+                    return cocokNama && cocokStatus;
+                });
+
+            let html = "";
+
+            data.forEach(x => {
+
+                html += `
+                <tr>
+                    <td>#${x.idPeminjaman}</td>
+                    <td class="fw-semibold">${x.namaUser}</td>
+                    <td>${formatDate(x.tanggalPinjam)}</td>
+                    <td>${formatDate(x.batasKembali)}</td>
+                    <td>${badgeStatus(x.status)}</td>
+                </tr>
+                `;
+            });
+
+            if (data.length == 0) {
+
+                html = `
+                <tr>
+                    <td colspan="5"
+                        class="text-center text-muted py-4">
+                        Tidak ada data laporan
+                    </td>
+                </tr>
+                `;
+            }
+
+            document.getElementById("bodyData").innerHTML =
+                html;
+        }
+
+        function badgeStatus(status) {
+
+            if (status == "Menunggu")
+                return `<span class="badge bg-warning text-dark">${status}</span>`;
+
+            if (status == "Dipinjam")
+                return `<span class="badge bg-info">${status}</span>`;
+
+            if (status == "Ditolak")
+                return `<span class="badge bg-danger">${status}</span>`;
+
+            if (status == "Selesai")
+                return `<span class="badge bg-success">${status}</span>`;
+
+            if (status == "Menunggu Verifikasi")
+                return `<span class="badge bg-primary">${status}</span>`;
+
+            return `<span class="badge bg-secondary">${status}</span>`;
+        }
+
+        function resetFilter() {
+
+            document.getElementById("searchInput").value = "";
+            document.getElementById("statusFilter").value = "";
+
+            renderTable();
+        }
+
+        function formatDate(x) {
+            return new Date(x).toLocaleDateString("id-ID");
+        }
+
+        function formatRupiah(x) {
+            return "Rp" + x.toLocaleString("id-ID");
+        }
+
+        /* =========================
+           EXPORT EXCEL REAL XLSX
+        ========================= */
+        function exportExcel() {
+
+            let totalDenda = 0;
+
+            dendaData.forEach(x => {
+                if (x.statusBayar == "Lunas")
+                    totalDenda += x.nominal;
+            });
+
+            const laporan = peminjamanData.map(x => ({
+                ID: x.idPeminjaman,
+                Nama_User: x.namaUser,
+                Tanggal_Pinjam: formatDate(x.tanggalPinjam),
+                Batas_Kembali: formatDate(x.batasKembali),
+                Status: x.status
+            }));
+
+            const summary = [
+                { Keterangan: "Total Buku", Nilai: bukuData.length },
+                { Keterangan: "Total Peminjaman", Nilai: peminjamanData.length },
+                { Keterangan: "Sedang Dipinjam", Nilai: peminjamanData.filter(x => x.status == "Dipinjam").length },
+                { Keterangan: "Pemasukan Denda", Nilai: totalDenda }
+            ];
+
+            const wb = XLSX.utils.book_new();
+
+            const ws1 =
+                XLSX.utils.json_to_sheet(laporan);
+
+            const ws2 =
+                XLSX.utils.json_to_sheet(summary);
+
+            ws1['!cols'] = [
+                { wch: 8 },
+                { wch: 28 },
+                { wch: 18 },
+                { wch: 18 },
+                { wch: 22 }
+            ];
+
+            ws2['!cols'] = [
+                { wch: 25 },
+                { wch: 18 }
+            ];
+
+            XLSX.utils.book_append_sheet(
+                wb,
+                ws1,
+                "Laporan"
+            );
+
+            XLSX.utils.book_append_sheet(
+                wb,
+                ws2,
+                "Summary"
+            );
+
+            XLSX.writeFile(
+                wb,
+                "laporan_perpustakaan.xlsx"
+            );
+        }
+
+        /* =========================
+           EXPORT PDF
+        ========================= */
+        function exportPDF() {
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            let totalDenda = 0;
+
+            dendaData.forEach(x => {
+                if (x.statusBayar == "Lunas")
+                    totalDenda += x.nominal;
+            });
+
+            doc.setFontSize(16);
+            doc.text("Laporan Perpustakaan", 14, 15);
+
+            doc.setFontSize(10);
+            doc.text(
+                "Tanggal Export : " +
+                new Date().toLocaleString("id-ID"),
+                14,
+                22
+            );
+
+            doc.text(
+                "Total Buku : " + bukuData.length,
+                14,
+                30
+            );
+
+            doc.text(
+                "Total Peminjaman : " +
+                peminjamanData.length,
+                14,
+                36
+            );
+
+            doc.text(
+                "Pemasukan Denda : " +
+                formatRupiah(totalDenda),
+                14,
+                42
+            );
+
+            const rows = peminjamanData.map(x => [
+                x.idPeminjaman,
+                x.namaUser,
+                formatDate(x.tanggalPinjam),
+                formatDate(x.batasKembali),
+                x.status
+            ]);
+
+            doc.autoTable({
+                startY: 48,
+                head: [[
+                    "ID",
+                    "Nama User",
+                    "Tgl Pinjam",
+                    "Batas Kembali",
+                    "Status"
+                ]],
+                body: rows,
+                styles: {
+                    fontSize: 9
+                },
+                headStyles: {
+                    fillColor: [13,110,253]
+                }
+            });
+
+            doc.save(
+                "laporan_perpustakaan.pdf"
+            );
+        }
+    </script>
+}

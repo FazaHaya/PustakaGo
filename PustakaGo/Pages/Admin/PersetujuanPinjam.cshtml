@@ -1,0 +1,155 @@
+﻿@page
+@model PustakaGo.Pages.Admin.PersetujuanPinjamModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Persetujuan";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Persetujuan Peminjaman</h4>
+        <p class="text-muted small">Validasi permintaan peminjaman buku dari pengguna</p>
+    </div>
+    <button class="btn btn-light rounded-pill px-3 shadow-sm border" onclick="loadPersetujuan()">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+    </button>
+</div>
+
+<div class="table-responsive bg-white p-3 rounded-4 shadow-sm">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr class="text-muted">
+                <th>ID Pinjam</th>
+                <th>Informasi Peminjam</th>
+                <th>Tgl Pengajuan</th>
+                <th>Status</th>
+                <th class="text-center">Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="table-persetujuan">
+            <tr>
+                <td colspan="5" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalTolak" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold">Tolak Peminjaman</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="tolak-id-peminjaman">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Alasan Penolakan</label>
+                    <textarea id="catatan-tolak" class="form-control rounded-3" rows="3" placeholder="Sebutkan alasan penolakan..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-danger rounded-pill px-4" onclick="submitTolak()">Konfirmasi Tolak</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const API_URL = '/api/Peminjaman';
+        const myModalTolak = new bootstrap.Modal(document.getElementById('modalTolak'));
+
+        async function loadPersetujuan() {
+            try {
+                const res = await fetch(`${API_URL}/pending`);
+                const data = await res.json();
+                renderTable(data);
+            } catch (err) {
+                document.getElementById('table-persetujuan').innerHTML = '<tr><td colspan="5" class="text-center text-danger">Gagal memuat data.</td></tr>';
+            }
+        }
+
+        function renderTable(data) {
+            let html = '';
+            if (data.length === 0) {
+                html = '<tr><td colspan="5" class="text-center py-5 text-muted">Tidak ada pengajuan baru.</td></tr>';
+            } else {
+                data.forEach(item => {
+                    html += `
+                    <tr>
+                        <td class="fw-bold">#${item.idPeminjaman}</td>
+                        <td>
+                            <div class="fw-semibold">User ID: ${item.idUser}</div>
+                            <div class="small text-muted">Minta 1-3 Buku</div>
+                        </td>
+                        <td>${new Date(item.createdAt).toLocaleDateString('id-ID')}</td>
+                        <td><span class="badge rounded-pill bg-warning text-dark px-3">Menunggu</span></td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-success rounded-pill px-3 me-1 shadow-sm" onclick="setujui(${item.idPeminjaman})">
+                                <i class="bi bi-check-lg"></i> Setuju
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm" onclick="openModalTolak(${item.idPeminjaman})">
+                                <i class="bi bi-x-lg"></i> Tolak
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+            }
+            document.getElementById('table-persetujuan').innerHTML = html;
+        }
+
+        async function setujui(id) {
+            const confirm = await Swal.fire({
+                title: 'Setujui?',
+                text: "Permintaan pinjam akan segera diproses",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Setujui',
+                confirmButtonColor: '#198754'
+            });
+
+            if (confirm.isConfirmed) {
+                const res = await fetch(`${API_URL}/approve`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idPeminjaman: id })
+                });
+                if (res.ok) {
+                    Swal.fire('Berhasil', 'Peminjaman disetujui', 'success');
+                    loadPersetujuan();
+                }
+            }
+        }
+
+        function openModalTolak(id) {
+            document.getElementById('tolak-id-peminjaman').value = id;
+            document.getElementById('catatan-tolak').value = '';
+            myModalTolak.show();
+        }
+
+        async function submitTolak() {
+            const id = document.getElementById('tolak-id-peminjaman').value;
+            const catatan = document.getElementById('catatan-tolak').value;
+            if (!catatan) return Swal.fire('Error', 'Alasan harus diisi!', 'error');
+
+            const res = await fetch(`${API_URL}/tolak`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idPeminjaman: parseInt(id), catatan: catatan })
+            });
+
+            if (res.ok) {
+                myModalTolak.hide();
+                Swal.fire('Selesai', 'Peminjaman ditolak', 'info');
+                loadPersetujuan();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadPersetujuan);
+    </script>
+}

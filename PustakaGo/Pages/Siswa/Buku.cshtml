@@ -1,0 +1,684 @@
+﻿@page
+@model PustakaGo.Pages.Siswa.BukuModel
+@{
+    Layout = "_LayoutSiswa";
+    ViewData["Title"] = "Eksplor Pustaka";
+}
+
+<style>
+    body {
+        background: #f8fbff;
+    }
+
+    .hover-card {
+        transition: .25s ease;
+        cursor: pointer;
+        border-radius: 22px;
+        overflow: hidden;
+    }
+
+        .hover-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 35px rgba(0,0,0,.08) !important;
+        }
+
+    .book-cover-img {
+        height: 260px;
+        object-fit: cover;
+        border-radius: 18px;
+    }
+
+    .cart-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        font-size: .7rem;
+    }
+
+    .line-clamp-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .modal-content {
+        border-radius: 24px;
+    }
+
+    .detail-cover {
+        width: 100%;
+        height: 360px;
+        object-fit: cover;
+        border-radius: 20px;
+    }
+
+    .btn-soft {
+        background: #eef6ff;
+        color: #0d6efd;
+    }
+
+        .btn-soft:hover {
+            background: #dcecff;
+            color: #0d6efd;
+        }
+
+    .search-box {
+        max-width: 430px;
+    }
+
+    @@media(max-width:768px) {
+        .book-cover-img {
+            height: 220px;
+        }
+
+        .detail-cover {
+            height: 280px;
+        }
+    }
+</style>
+
+<div class="container-fluid p-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold m-0 text-primary">Eksplor Pustaka</h3>
+            <p class="text-muted m-0">Pilih buku favoritmu dan ajukan peminjaman online.</p>
+        </div>
+
+        <button class="btn btn-white shadow-sm rounded-pill px-4 border position-relative"
+                data-bs-toggle="modal"
+                data-bs-target="#modalKeranjang">
+
+            <i class="bi bi-cart3 me-2 text-primary"></i>
+            Daftar Pinjam
+
+            <span id="cartCount"
+                  class="badge bg-danger rounded-pill cart-badge">
+                0
+            </span>
+        </button>
+    </div>
+
+    <!-- Search -->
+    <form method="get" class="mb-4">
+        <div class="input-group shadow-sm search-box">
+            <span class="input-group-text bg-white border-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+
+            <input type="text"
+                   name="SearchTerm"
+                   value="@Model.SearchTerm"
+                   class="form-control border-0 py-2"
+                   placeholder="Cari judul / penulis..." />
+        </div>
+    </form>
+
+    <!-- Grid Buku -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-4">
+
+        @foreach (var buku in Model.DaftarBuku)
+        {
+            var cover = string.IsNullOrEmpty(buku.Cover)
+            ? "https://via.placeholder.com/300x420?text=No+Cover"
+            : buku.Cover;
+
+            var desc = string.IsNullOrEmpty(buku.Deskripsi)
+            ? "Tidak ada deskripsi."
+            : buku.Deskripsi;
+
+            <div class="col">
+                <div class="card border-0 shadow-sm h-100 p-2 hover-card"
+                     onclick="lihatDetail(
+                            @buku.IdBuku,
+                            '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(buku.Judul))',
+                            '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(buku.Penulis))',
+                            '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(buku.Penerbit))',
+                            '@buku.TahunTerbit',
+                            '@buku.Stok',
+                            '@cover',
+                            '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(desc))'
+                         )">
+
+                    <img src="@cover"
+                         class="card-img-top book-cover-img" />
+
+                    <div class="card-body px-2 pt-3">
+
+                        <h6 class="fw-bold mb-1 line-clamp-2">
+                            @buku.Judul
+                        </h6>
+
+                        <div class="small text-muted mb-3">
+                            @buku.Penulis
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            @if (buku.Stok > 0)
+                            {
+                                <span class="badge bg-success">
+                                    Stok @buku.Stok
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">
+                                    Habis
+                                </span>
+                            }
+
+                            <span class="btn btn-sm btn-soft rounded-pill px-3">
+                                Detail
+                            </span>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+</div>
+
+<!-- MODAL DETAIL -->
+<div class="modal fade" id="modalDetail" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-body p-4">
+
+                <div class="row g-4">
+
+                    <div class="col-md-4">
+                        <img id="detailCover"
+                             class="detail-cover shadow-sm">
+                    </div>
+
+                    <div class="col-md-8">
+
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h3 id="detailJudul"
+                                class="fw-bold mb-2"></h3>
+
+                            <button class="btn-close"
+                                    data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="text-muted mb-1" id="detailPenulis"></div>
+                        <div class="text-muted mb-1" id="detailPenerbit"></div>
+                        <div class="text-muted mb-3" id="detailTahun"></div>
+
+                        <span id="detailStok"
+                              class="badge bg-primary mb-3"></span>
+
+                        <p id="detailDesc"
+                           class="text-muted"
+                           style="line-height:1.7"></p>
+
+                        <button id="btnTambahDetail"
+                                class="btn btn-primary rounded-pill px-4 py-2 mt-2"
+                                onclick="tambahDariDetail()">
+
+                            <i class="bi bi-cart-plus me-2"></i>
+                            Tambah ke Keranjang
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL KERANJANG -->
+<div class="modal fade" id="modalKeranjang" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <h5 class="fw-bold mb-0">Konfirmasi Pinjaman</h5>
+                <button class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body px-4">
+
+                <!-- LIST BUKU -->
+                <label class="small text-muted fw-bold mb-2">
+                    Buku Dipilih
+                </label>
+
+                <div id="listKeranjang" class="mb-4"></div>
+
+                <!-- TANGGAL PINJAM -->
+                <div class="mb-3">
+                    <label class="small text-muted fw-bold mb-2">
+                        Tanggal Pinjam
+                    </label>
+
+                    <input type="date"
+                           id="tglPinjam"
+                           class="form-control rounded-4">
+                </div>
+
+                <!-- TANGGAL KEMBALI -->
+                <div class="mb-3">
+                    <label class="small text-muted fw-bold mb-2">
+                        Tanggal Kembali
+                    </label>
+
+                    <input type="date"
+                           id="tglKembali"
+                           class="form-control rounded-4">
+                </div>
+
+                <!-- INFO DURASI -->
+                <div id="infoDurasi"
+                     class="small fw-semibold text-primary mb-2">
+                </div>
+
+                <div class="small text-muted">
+                    Maksimal peminjaman 14 hari
+                </div>
+
+            </div>
+
+            <div class="modal-footer border-0 px-4 pb-4">
+                <button id="btnProses"
+                        onclick="prosesPinjamMulti()"
+                        class="btn btn-primary w-100 rounded-pill py-3 fw-bold">
+
+                    Ajukan Peminjaman
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const loginUserId = @Model.LoginUserId;
+</script>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let keranjang = [];
+        let selectedBook = null;
+
+        const modalDetail =
+            new bootstrap.Modal(
+                document.getElementById("modalDetail")
+            );
+
+        // ===============================
+        // DEFAULT TANGGAL
+        // ===============================
+        document.addEventListener("DOMContentLoaded", () => {
+
+            renderKeranjang();
+
+            const today = new Date();
+            const kembali = new Date();
+
+            kembali.setDate(today.getDate() + 7);
+
+            document.getElementById("tglPinjam").value =
+                today.toISOString().split("T")[0];
+
+            document.getElementById("tglKembali").value =
+                kembali.toISOString().split("T")[0];
+
+            hitungDurasi();
+        });
+
+        // ===============================
+        // DETAIL BUKU
+        // ===============================
+        function lihatDetail(id, judul, penulis, penerbit, tahun, stok, cover, desc) {
+
+            selectedBook = {
+                id: id,
+                judul: judul,
+                penulis: penulis,
+                stok: parseInt(stok)
+            };
+
+            document.getElementById("detailCover").src = cover;
+            document.getElementById("detailJudul").innerText = judul;
+            document.getElementById("detailPenulis").innerText = "Penulis : " + penulis;
+            document.getElementById("detailPenerbit").innerText = "Penerbit : " + penerbit;
+            document.getElementById("detailTahun").innerText = "Tahun : " + tahun;
+            document.getElementById("detailDesc").innerText = desc;
+
+            const stokBadge =
+                document.getElementById("detailStok");
+
+            stokBadge.innerText = "Stok : " + stok;
+
+            const btn =
+                document.getElementById("btnTambahDetail");
+
+            if (parseInt(stok) <= 0) {
+
+                btn.disabled = true;
+                btn.innerHTML = "Stok Habis";
+
+            } else {
+
+                btn.disabled = false;
+                btn.innerHTML =
+                    '<i class="bi bi-cart-plus me-2"></i>Tambah ke Keranjang';
+            }
+
+            modalDetail.show();
+        }
+
+        // ===============================
+        // TAMBAH DARI DETAIL
+        // ===============================
+        function tambahDariDetail() {
+
+            if (!selectedBook) return;
+
+            tambahKeKeranjang(
+                selectedBook.id,
+                selectedBook.judul,
+                selectedBook.penulis
+            );
+
+            modalDetail.hide();
+        }
+
+        // ===============================
+        // TAMBAH KERANJANG
+        // ===============================
+        function tambahKeKeranjang(id, judul, penulis) {
+
+            if (keranjang.find(x => x.id === id)) {
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Sudah ada di daftar',
+                    toast: true,
+                    timer: 1500,
+                    position: 'top-end',
+                    showConfirmButton: false
+                });
+
+                return;
+            }
+
+            keranjang.push({
+                id: id,
+                judul: judul,
+                penulis: penulis
+            });
+
+            renderKeranjang();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Ditambahkan',
+                toast: true,
+                timer: 1200,
+                position: 'top-end',
+                showConfirmButton: false
+            });
+        }
+
+        // ===============================
+        // HAPUS ITEM
+        // ===============================
+        function hapusItem(id) {
+
+            keranjang =
+                keranjang.filter(x => x.id !== id);
+
+            renderKeranjang();
+        }
+
+        // ===============================
+        // RENDER KERANJANG
+        // ===============================
+        function renderKeranjang() {
+
+            document.getElementById("cartCount").innerText =
+                keranjang.length;
+
+            const box =
+                document.getElementById("listKeranjang");
+
+            const btn =
+                document.getElementById("btnProses");
+
+            if (keranjang.length === 0) {
+
+                box.innerHTML = `
+                    <div class="text-center text-muted py-3">
+                        Belum ada buku dipilih
+                    </div>
+                `;
+
+                btn.disabled = true;
+                return;
+            }
+
+            btn.disabled = false;
+
+            let html =
+                `<ul class="list-group list-group-flush">`;
+
+            keranjang.forEach(x => {
+
+                html += `
+                    <li class="list-group-item border-0 px-0 d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <div class="fw-bold small">
+                                ${x.judul}
+                            </div>
+
+                            <div class="text-muted"
+                                 style="font-size:12px">
+
+                                ${x.penulis}
+                            </div>
+                        </div>
+
+                        <button class="btn btn-sm text-danger"
+                            onclick="hapusItem(${x.id})">
+
+                            <i class="bi bi-trash"></i>
+                        </button>
+
+                    </li>
+                `;
+            });
+
+            html += `</ul>`;
+
+            box.innerHTML = html;
+        }
+
+        // ===============================
+        // HITUNG DURASI
+        // ===============================
+        function hitungDurasi() {
+
+            const pinjam =
+                document.getElementById("tglPinjam").value;
+
+            const kembali =
+                document.getElementById("tglKembali").value;
+
+            if (!pinjam || !kembali) return;
+
+            const t1 = new Date(pinjam);
+            const t2 = new Date(kembali);
+
+            const selisih =
+                Math.ceil((t2 - t1) / 86400000);
+
+            const info =
+                document.getElementById("infoDurasi");
+
+            if (selisih <= 0) {
+
+                info.innerHTML =
+                    "Tanggal kembali harus setelah tanggal pinjam";
+                info.className =
+                    "small fw-semibold text-danger mb-2";
+
+                return;
+            }
+
+            info.innerHTML =
+                "Durasi Pinjam : " + selisih + " hari";
+
+            info.className =
+                "small fw-semibold text-primary mb-2";
+        }
+
+        document.getElementById("tglPinjam")
+            .addEventListener("change", hitungDurasi);
+
+        document.getElementById("tglKembali")
+            .addEventListener("change", hitungDurasi);
+
+        // ===============================
+        // PROSES PINJAM
+        // ===============================
+        async function prosesPinjamMulti() {
+
+            if (keranjang.length === 0) {
+
+                Swal.fire(
+                    'Oops',
+                    'Pilih minimal 1 buku.',
+                    'warning'
+                );
+
+                return;
+            }
+
+            const tglPinjam =
+                document.getElementById("tglPinjam").value;
+
+            const tglKembali =
+                document.getElementById("tglKembali").value;
+
+            if (!tglPinjam || !tglKembali) {
+
+                Swal.fire(
+                    'Oops',
+                    'Tanggal wajib diisi.',
+                    'warning'
+                );
+
+                return;
+            }
+
+            const start = new Date(tglPinjam);
+            const end = new Date(tglKembali);
+
+            const lamaHari =
+                Math.ceil((end - start) / 86400000);
+
+            if (lamaHari <= 0) {
+
+                Swal.fire(
+                    'Oops',
+                    'Tanggal kembali tidak valid.',
+                    'warning'
+                );
+
+                return;
+            }
+
+            if (lamaHari > 14) {
+
+                Swal.fire(
+                    'Oops',
+                    'Maksimal pinjam 14 hari.',
+                    'warning'
+                );
+
+                return;
+            }
+
+            const btn =
+                document.getElementById("btnProses");
+
+            const data = {
+                idUser: loginUserId,
+                idBuku: keranjang.map(x => x.id),
+                jumlah: 1,
+                lamaHari: lamaHari
+            };
+
+            btn.disabled = true;
+            btn.innerHTML =
+                '<span class="spinner-border spinner-border-sm"></span> Mengirim...';
+
+            try {
+
+                const response =
+                    await fetch('/api/Peminjaman/pinjam', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                const result =
+                    await response.json();
+
+                if (response.ok) {
+
+                    await Swal.fire(
+                        'Berhasil!',
+                        result.message,
+                        'success'
+                    );
+
+                    keranjang = [];
+                    renderKeranjang();
+
+                    location.reload();
+
+                } else {
+
+                    Swal.fire(
+                        'Gagal',
+                        result.message,
+                        'error'
+                    );
+                }
+
+            } catch {
+
+                Swal.fire(
+                    'Error',
+                    'Gagal menghubungi server.',
+                    'error'
+                );
+
+            } finally {
+
+                btn.disabled = false;
+                btn.innerHTML =
+                    'Ajukan Peminjaman';
+            }
+        }
+    </script>
+}

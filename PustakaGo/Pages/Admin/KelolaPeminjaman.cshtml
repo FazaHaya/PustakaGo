@@ -1,0 +1,318 @@
+@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Kelola Peminjaman";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+        <h4 class="fw-bold text-primary mb-0">Kelola Peminjaman</h4>
+        <p class="text-muted small mb-0">
+            Approve atau tolak pengajuan peminjaman buku
+        </p>
+    </div>
+
+    <div style="max-width:320px;width:100%;">
+        <input type="text"
+               id="txtSearch"
+               class="form-control rounded-pill"
+               placeholder="Cari nama user..."
+               onkeyup="loadData()" />
+    </div>
+</div>
+
+<div class="table-responsive bg-white rounded-4 shadow-sm p-3">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr class="text-muted">
+                <th>ID</th>
+                <th>Nama User</th>
+                <th>Buku Dipinjam</th>
+                <th>Tanggal Pinjam</th>
+                <th>Batas Kembali</th>
+                <th>Status</th>
+                <th class="text-center">Aksi</th>
+            </tr>
+        </thead>
+
+        <tbody id="bodyData">
+            <tr>
+                <td colspan="7" class="text-center py-5">
+                    <div class="spinner-border text-primary"></div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        const API = "/api/Peminjaman";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadData();
+        });
+
+        async function loadData() {
+
+            try {
+
+                const res = await fetch(API);
+                const data = await res.json();
+
+                const keyword =
+                    document.getElementById("txtSearch")
+                        .value
+                        .toLowerCase();
+
+                let filtered = data;
+
+                if (keyword) {
+                    filtered = data.filter(x =>
+                        x.namaUser.toLowerCase().includes(keyword)
+                    );
+                }
+
+                let html = "";
+
+                filtered.forEach(x => {
+
+                    let badge = "";
+
+                    if (x.status === "Menunggu")
+                        badge = `<span class="badge bg-warning text-dark">Menunggu</span>`;
+                    else if (x.status === "Dipinjam")
+                        badge = `<span class="badge bg-success">Dipinjam</span>`;
+                    else if (x.status === "Ditolak")
+                        badge = `<span class="badge bg-danger">Ditolak</span>`;
+                    else if (x.status === "Selesai")
+                        badge = `<span class="badge bg-info">Selesai</span>`;
+                    else
+                        badge = `<span class="badge bg-secondary">${x.status}</span>`;
+
+                    let bukuHtml = "";
+
+                    if (x.buku && x.buku.length > 0) {
+
+                        x.buku.forEach(b => {
+                            bukuHtml += `
+                                <div class="mb-2 border rounded-3 p-2 bg-light">
+                                    <div class="fw-semibold small">
+                                        ${b.judul}
+                                    </div>
+                                    <div class="text-muted small">
+                                        ${b.penulis}
+                                    </div>
+                                </div>
+                            `;
+                        });
+
+                    } else {
+
+                        bukuHtml = `
+                            <span class="text-muted small">
+                                Tidak ada detail buku
+                            </span>
+                        `;
+                    }
+
+                    html += `
+                        <tr>
+                            <td class="fw-semibold">
+                                #${x.idPeminjaman}
+                            </td>
+
+                            <td>
+                                ${x.namaUser}
+                            </td>
+
+                            <td style="min-width:240px">
+                                ${bukuHtml}
+                            </td>
+
+                            <td>
+                                ${formatDate(x.tanggalPinjam)}
+                            </td>
+
+                            <td>
+                                ${formatDate(x.batasKembali)}
+                            </td>
+
+                            <td>
+                                ${badge}
+                            </td>
+
+                            <td class="text-center">
+                    `;
+
+                    if (x.status === "Menunggu") {
+
+                        html += `
+                            <button onclick="approve(${x.idPeminjaman})"
+                                    class="btn btn-success btn-sm rounded-pill px-3 me-1">
+                                Approve
+                            </button>
+
+                            <button onclick="tolak(${x.idPeminjaman})"
+                                    class="btn btn-danger btn-sm rounded-pill px-3">
+                                Tolak
+                            </button>
+                        `;
+
+                    } else {
+
+                        html += `
+                            <span class="text-muted small">
+                                Tidak ada aksi
+                            </span>
+                        `;
+                    }
+
+                    html += `
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                if (filtered.length === 0) {
+                    html = `
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                Data tidak ditemukan
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                document.getElementById("bodyData").innerHTML = html;
+
+            } catch {
+
+                document.getElementById("bodyData").innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-danger">
+                            Gagal mengambil data
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function formatDate(date) {
+
+            if (!date) return "-";
+
+            return new Date(date).toLocaleDateString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            });
+        }
+
+        async function approve(id) {
+
+            const confirm = await Swal.fire({
+                title: "Approve peminjaman?",
+                text: "Stok buku akan berkurang.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Ya Approve",
+                cancelButtonText: "Batal"
+            });
+
+            if (!confirm.isConfirmed) return;
+
+            const res = await fetch(`${API}/approve`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    idPeminjaman: id
+                })
+            });
+
+            const result = await res.json();
+
+            if (res.ok) {
+
+                Swal.fire(
+                    "Berhasil",
+                    result.message,
+                    "success"
+                );
+
+                loadData();
+
+            } else {
+
+                Swal.fire(
+                    "Gagal",
+                    result.message,
+                    "error"
+                );
+            }
+        }
+
+        async function tolak(id) {
+
+            const confirm = await Swal.fire({
+                title: "Tolak peminjaman?",
+                text: "Pengajuan akan ditolak.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Ya Tolak",
+                cancelButtonText: "Batal"
+            });
+
+            if (!confirm.isConfirmed) return;
+
+            const res = await fetch(`${API}/tolak`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    idPeminjaman: id,
+                    catatan: "-"
+                })
+            });
+
+            const result = await res.json();
+
+            if (res.ok) {
+
+                Swal.fire(
+                    "Berhasil",
+                    result.message,
+                    "success"
+                );
+
+                loadData();
+
+            } else {
+
+                Swal.fire(
+                    "Gagal",
+                    result.message,
+                    "error"
+                );
+            }
+        }
+    </script>
+
+    <style>
+        .table thead th {
+            font-size: .85rem;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            border-bottom-width: 1px;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+    </style>
+}

@@ -1,0 +1,362 @@
+@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Kelola Pengembalian";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">Kelola Pengembalian</h4>
+            <p class="text-muted small mb-0">
+                Verifikasi buku yang diajukan siswa untuk dikembalikan
+            </p>
+        </div>
+
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Menunggu Verifikasi</small>
+                    <h3 class="fw-bold text-warning mb-0"
+                        id="totalMenunggu">
+                        0
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Total Pengembalian Selesai</small>
+                    <h3 class="fw-bold text-success mb-0"
+                        id="totalSelesai">
+                        0
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive bg-white rounded-4 shadow-sm p-3">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>ID User</th>
+                    <th>Tanggal Pinjam</th>
+                    <th>Batas Kembali</th>
+                    <th>Status</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody id="bodyData">
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="modalVerifikasi" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold mb-0">Verifikasi Pengembalian</h5>
+                <button class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="txtIdPinjam" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Kondisi Buku
+                    </label>
+
+                    <select id="ddlRusak"
+                            class="form-select rounded-4"
+                            onchange="hitungPreview()">
+
+                        <option value="0">
+                            Normal (Tidak Rusak)
+                        </option>
+
+                        <option value="10000">
+                            Rusak Ringan - Rp10.000
+                        </option>
+
+                        <option value="25000">
+                            Rusak Sedang - Rp25.000
+                        </option>
+
+                        <option value="50000">
+                            Rusak Berat - Rp50.000
+                        </option>
+
+                        <option value="100000">
+                            Hilang - Rp100.000
+                        </option>
+
+                    </select>
+                </div>
+
+                <div class="alert alert-light border rounded-4">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Denda Kerusakan</span>
+                        <span id="txtRusak">Rp0</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between fw-bold text-danger">
+                        <span>Total Denda</span>
+                        <span id="txtTotal">Rp0</span>
+                    </div>
+
+                    <small class="text-muted">
+                        * Jika terlambat, sistem menambah Rp5.000 / hari otomatis.
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer border-0">
+
+                <button class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Batal
+                </button>
+
+                <button class="btn btn-primary rounded-pill px-4"
+                        onclick="saveVerifikasi()">
+                    Verifikasi
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        const API = "/api/Pengembalian";
+
+        const modal =
+            new bootstrap.Modal(
+                document.getElementById("modalVerifikasi")
+            );
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            () => loadData()
+        );
+
+        async function loadData() {
+
+            try {
+
+                const res =
+                    await fetch(`${API}/menunggu`);
+
+                const data =
+                    await res.json();
+
+                document.getElementById("totalMenunggu").innerText =
+                    data.length;
+
+                let html = "";
+
+                data.forEach(x => {
+
+                    html += `
+                    <tr>
+
+                        <td>#${x.idPeminjaman}</td>
+
+                        <td>${x.idUser}</td>
+
+                        <td>${formatDate(x.tanggalPinjam)}</td>
+
+                        <td>${formatDate(x.batasKembali)}</td>
+
+                        <td>
+                            <span class="badge bg-warning text-dark">
+                                Menunggu Verifikasi
+                            </span>
+                        </td>
+
+                        <td class="text-center">
+
+                            <button class="btn btn-success btn-sm rounded-pill px-3"
+                                onclick="openModal(${x.idPeminjaman})">
+
+                                Verifikasi
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+                    `;
+                });
+
+                if (data.length == 0) {
+
+                    html = `
+                    <tr>
+                        <td colspan="6"
+                            class="text-center text-muted py-4">
+
+                            Tidak ada pengajuan pengembalian
+
+                        </td>
+                    </tr>
+                    `;
+                }
+
+                document.getElementById("bodyData").innerHTML =
+                    html;
+
+                loadSummary();
+
+            } catch {
+
+                document.getElementById("bodyData").innerHTML =
+                `
+                <tr>
+                    <td colspan="6"
+                        class="text-center text-danger py-4">
+
+                        Gagal mengambil data
+
+                    </td>
+                </tr>
+                `;
+            }
+        }
+
+        async function loadSummary() {
+
+            const res =
+                await fetch(API);
+
+            const data =
+                await res.json();
+
+            document.getElementById("totalSelesai").innerText =
+                data.length;
+        }
+
+        function formatDate(x) {
+            return new Date(x).toLocaleDateString("id-ID");
+        }
+
+        function openModal(id) {
+
+            document.getElementById("txtIdPinjam").value = id;
+            document.getElementById("ddlRusak").value = "0";
+
+            hitungPreview();
+
+            modal.show();
+        }
+
+        function hitungPreview() {
+
+            const nominal =
+                parseInt(
+                    document.getElementById("ddlRusak").value
+                );
+
+            document.getElementById("txtRusak").innerText =
+                formatRupiah(nominal);
+
+            document.getElementById("txtTotal").innerText =
+                formatRupiah(nominal);
+        }
+
+        async function saveVerifikasi() {
+
+            const id =
+                parseInt(
+                    document.getElementById("txtIdPinjam").value
+                );
+
+            const nominal =
+                parseInt(
+                    document.getElementById("ddlRusak").value
+                );
+
+            const res =
+                await fetch(`${API}/verifikasi`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        idPeminjaman: id,
+                        rusak: nominal > 0,
+                        dendaRusak: nominal
+                    })
+                });
+
+            const result =
+                await res.json();
+
+            if (res.ok) {
+
+                await Swal.fire({
+                    icon: "success",
+                    title: "Berhasil",
+                    html: `
+                        Pengembalian berhasil diverifikasi.<br><br>
+                        <b>Total Denda:</b><br>
+                        ${formatRupiah(result.denda)}
+                    `
+                });
+
+                modal.hide();
+
+                loadData();
+
+            } else {
+
+                Swal.fire(
+                    "Gagal",
+                    result.message,
+                    "error"
+                );
+            }
+        }
+
+        function formatRupiah(x) {
+            return "Rp" + x.toLocaleString("id-ID");
+        }
+    </script>
+}

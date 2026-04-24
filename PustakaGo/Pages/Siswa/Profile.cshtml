@@ -1,0 +1,192 @@
+﻿@page
+@{
+    Layout = "_LayoutSiswa";
+    ViewData["Title"] = "Profil Saya";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="text-center mb-4">
+            <div class="avatar-placeholder rounded-circle bg-primary d-flex align-items-center justify-content-center shadow-sm mx-auto"
+                 style="width: 100px; height: 100px; font-size: 40px; color: white; background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;">
+                <span id="avatarInitial">S</span>
+            </div>
+            <h4 class="fw-bold mt-3 mb-0" id="displayNama">Memuat...</h4>
+            <p class="text-muted" id="displayRole">Siswa</p>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center mb-4">
+                    <h5 class="fw-bold mb-0">Informasi Pribadi</h5>
+                    <span class="badge bg-primary-subtle text-primary ms-2 rounded-pill px-3">Data Akun</span>
+                </div>
+
+                <form id="profileForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Nama Lengkap</label>
+                            <input type="text" id="txtNama" class="form-control rounded-3 bg-light border-0 py-2">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Username</label>
+                            <input type="text" id="txtUsername" class="form-control rounded-3 bg-light border-0 py-2">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Email</label>
+                            <input type="email" id="txtEmail" class="form-control rounded-3 bg-light border-0 py-2">
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold">
+                            <i class="bi bi-check2-circle me-1"></i> Simpan Profil
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">Keamanan</h5>
+                <form id="passwordForm">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Password Lama</label>
+                            <input type="password" id="txtOldPassword" class="form-control rounded-3 bg-light border-0 py-2" placeholder="Masukkan password saat ini">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Password Baru</label>
+                            <input type="password" id="txtNewPassword" class="form-control rounded-3 bg-light border-0 py-2" placeholder="********">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Konfirmasi Password Baru</label>
+                            <input type="password" id="txtConfirmPassword" class="form-control rounded-3 bg-light border-0 py-2" placeholder="********">
+                        </div>
+                    </div>
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
+                            Ganti Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Ambil ID dari Claims. Pastikan ID ini tidak kosong.
+        // Kita simpan di variabel global agar bisa dipakai di semua fungsi.
+        const userId = "@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value";
+
+        $(document).ready(function () {
+            console.log("User ID yang terdeteksi:", userId); // Cek di console (F12)
+
+            if (!userId || userId === "") {
+                Swal.fire('Error', 'Sesi login tidak ditemukan. Silahkan login kembali.', 'error');
+                return;
+            }
+
+            loadProfileData();
+
+            $('#profileForm').on('submit', function(e) {
+                e.preventDefault();
+                updateProfile();
+            });
+
+            $('#passwordForm').on('submit', function(e) {
+                e.preventDefault();
+                changePassword();
+            });
+        });
+
+        async function loadProfileData() {
+            try {
+                // Tampilkan loading sebentar
+                $('#displayNama').text("Loading...");
+
+                const response = await fetch(`/api/auth/profile/${userId}`);
+
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data dari server");
+                }
+
+                const data = await response.json();
+                console.log("Data Profil Diterima:", data);
+
+                $('#txtNama').val(data.nama);
+                $('#txtUsername').val(data.username);
+                $('#txtEmail').val(data.email);
+
+                $('#displayNama').text(data.nama);
+                $('#displayRole').text(data.role);
+
+                if (data.nama) {
+                    $('#avatarInitial').text(data.nama.charAt(0).toUpperCase());
+                }
+
+            } catch (error) {
+                console.error("Error Load Profile:", error);
+                Swal.fire('Error', 'Gagal memuat data profil. Pastikan API berjalan.', 'error');
+            }
+        }
+
+        async function updateProfile() {
+            const payload = {
+                nama: $('#txtNama').val(),
+                username: $('#txtUsername').val(),
+                email: $('#txtEmail').val()
+            };
+
+            Swal.fire({ title: 'Menyimpan...', didOpen: () => Swal.showLoading() });
+
+            const response = await fetch(`/api/auth/profile/${userId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+                Swal.fire('Berhasil!', result.message, 'success').then(() => location.reload());
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        }
+
+        async function changePassword() {
+            const passBaru = $('#txtNewPassword').val();
+            const confirm = $('#txtConfirmPassword').val();
+
+            if (passBaru !== confirm) {
+                Swal.fire('Error', 'Konfirmasi password baru tidak cocok', 'error');
+                return;
+            }
+
+            const payload = {
+                passwordLama: $('#txtOldPassword').val(),
+                passwordBaru: passBaru
+            };
+
+            Swal.fire({ title: 'Memproses...', didOpen: () => Swal.showLoading() });
+
+            const response = await fetch(`/api/auth/change-password/${userId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+                Swal.fire('Berhasil!', result.message, 'success');
+                $('#passwordForm')[0].reset();
+            } else {
+                Swal.fire('Gagal', result.message, 'error');
+            }
+        }
+    </script>
+}

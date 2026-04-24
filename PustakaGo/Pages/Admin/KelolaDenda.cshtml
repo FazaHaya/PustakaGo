@@ -1,0 +1,365 @@
+@page
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Kelola Denda";
+}
+
+<div class="container-fluid p-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">Kelola Denda</h3>
+            <p class="text-muted mb-0">
+                Monitoring pembayaran denda siswa & pemasukan perpustakaan
+            </p>
+        </div>
+
+        <button class="btn btn-primary rounded-pill px-4 shadow-sm"
+                onclick="loadData()">
+            <i class="bi bi-arrow-clockwise me-2"></i>
+            Refresh
+        </button>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Total Denda</small>
+                    <h3 class="fw-bold text-danger mb-0" id="totalDenda">Rp0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Belum Lunas</small>
+                    <h3 class="fw-bold text-warning mb-0" id="belumLunas">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Sudah Lunas</small>
+                    <h3 class="fw-bold text-success mb-0" id="sudahLunas">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <small class="text-muted">Pemasukan</small>
+                    <h3 class="fw-bold text-primary mb-0" id="pemasukan">Rp0</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILTER -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <input type="text"
+                           class="form-control rounded-pill"
+                           placeholder="Cari nama / jenis denda..."
+                           id="searchInput"
+                           onkeyup="renderTable()" />
+                </div>
+
+                <div class="col-md-3">
+                    <select class="form-select rounded-pill"
+                            id="filterStatus"
+                            onchange="renderTable()">
+                        <option value="">Semua Status</option>
+                        <option value="Belum Lunas">Belum Lunas</option>
+                        <option value="Lunas">Lunas</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary w-100 rounded-pill"
+                            onclick="resetFilter()">
+                        Reset Filter
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive bg-white rounded-4 shadow-sm p-3">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>ID Pengembalian</th>
+                    <th>Jenis Denda</th>
+                    <th>Nominal</th>
+                    <th>Status</th>
+                    <th>Tanggal Bayar</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody id="bodyData">
+                <tr>
+                    <td colspan="7" class="text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+@section Scripts{
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    const API = "/api/Denda";
+    let allData = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadData();
+    });
+
+    async function loadData() {
+
+        try {
+
+            const res = await fetch(API);
+            const data = await res.json();
+
+            allData = data;
+
+            renderSummary();
+            renderTable();
+
+        } catch {
+
+            Swal.fire(
+                'Error',
+                'Gagal mengambil data denda.',
+                'error'
+            );
+        }
+    }
+
+    function renderSummary() {
+
+        let total = 0;
+        let belum = 0;
+        let lunas = 0;
+        let pemasukan = 0;
+
+        allData.forEach(x => {
+
+            total += x.nominal;
+
+            if (x.statusBayar == "Belum Lunas")
+                belum++;
+
+            if (x.statusBayar == "Lunas") {
+                lunas++;
+                pemasukan += x.nominal;
+            }
+        });
+
+        document.getElementById("totalDenda").innerText =
+            formatRupiah(total);
+
+        document.getElementById("belumLunas").innerText =
+            belum;
+
+        document.getElementById("sudahLunas").innerText =
+            lunas;
+
+        document.getElementById("pemasukan").innerText =
+            formatRupiah(pemasukan);
+    }
+
+    function renderTable() {
+
+        const search =
+            document.getElementById("searchInput").value.toLowerCase();
+
+        const status =
+            document.getElementById("filterStatus").value;
+
+        let data = allData.filter(x => {
+
+            const cocokSearch =
+                x.jenisDenda.toLowerCase().includes(search) ||
+                x.idDenda.toString().includes(search);
+
+            const cocokStatus =
+                status == "" ||
+                x.statusBayar == status;
+
+            return cocokSearch && cocokStatus;
+        });
+
+        let html = "";
+
+        data.forEach(x => {
+
+            html += `
+            <tr>
+
+                <td>#${x.idDenda}</td>
+
+                <td>#${x.idPengembalian}</td>
+
+                <td>${x.jenisDenda}</td>
+
+                <td class="fw-bold text-danger">
+                    ${formatRupiah(x.nominal)}
+                </td>
+
+                <td>${badgeStatus(x.statusBayar)}</td>
+
+                <td>
+                    ${x.tanggalBayar
+                        ? formatDate(x.tanggalBayar)
+                        : '-'}
+                </td>
+
+                <td class="text-center">
+                    ${aksiButton(x)}
+                </td>
+
+            </tr>
+            `;
+        });
+
+        if (data.length == 0) {
+
+            html = `
+            <tr>
+                <td colspan="7"
+                    class="text-center text-muted py-4">
+
+                    Tidak ada data denda
+
+                </td>
+            </tr>
+            `;
+        }
+
+        document.getElementById("bodyData").innerHTML =
+            html;
+    }
+
+    function aksiButton(x) {
+
+        if (x.statusBayar == "Belum Lunas") {
+
+            return `
+            <button
+                class="btn btn-success btn-sm rounded-pill px-3"
+                onclick="bayar(${x.idDenda})">
+
+                Bayar
+
+            </button>
+            `;
+        }
+
+        return `
+        <span class="text-success small fw-semibold">
+            Lunas
+        </span>
+        `;
+    }
+
+    function badgeStatus(status) {
+
+        if (status == "Belum Lunas")
+            return `<span class="badge bg-warning text-dark">${status}</span>`;
+
+        if (status == "Lunas")
+            return `<span class="badge bg-success">${status}</span>`;
+
+        return `<span class="badge bg-secondary">${status}</span>`;
+    }
+
+    async function bayar(id) {
+
+        const tanya = await Swal.fire({
+            title: "Konfirmasi Pembayaran?",
+            text: "Tandai denda sebagai lunas",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Ya, Bayar"
+        });
+
+        if (!tanya.isConfirmed) return;
+
+        const res = await fetch(`${API}/bayar`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                idDenda: id
+            })
+        });
+
+        const result = await res.json();
+
+        if (res.ok) {
+
+            Swal.fire(
+                'Berhasil',
+                result.message,
+                'success'
+            );
+
+            loadData();
+
+        } else {
+
+            Swal.fire(
+                'Gagal',
+                result.message,
+                'error'
+            );
+        }
+    }
+
+    function resetFilter() {
+
+        document.getElementById("searchInput").value = "";
+        document.getElementById("filterStatus").value = "";
+
+        renderTable();
+    }
+
+    function formatDate(x) {
+        return new Date(x).toLocaleDateString("id-ID");
+    }
+
+    function formatRupiah(angka) {
+        return "Rp" +
+            angka.toLocaleString("id-ID");
+    }
+</script>
+}
